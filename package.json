@@ -1,12 +1,13 @@
-
 {
   "name": "seasonfx",
   "version": "0.1.0",
-  "description": "Beautiful seasonal particle backgrounds for React",
+  "description": "Beautiful, lightweight seasonal particle backgrounds for React applications",
   "type": "module",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "main": "./dist/seasonfx.cjs",
   "module": "./dist/seasonfx.js",
@@ -14,16 +15,45 @@
     ".": {
       "import": "./dist/seasonfx.js",
       "require": "./dist/seasonfx.cjs"
-    },
-    "./style.css": "./dist/seasonfx.css"
+    }
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest"
+    "test": "vitest run",
+    "demo": "vite --config vite.demo.config.js",
+    "prepublishOnly": "npm test && npm run build"
   },
+  "keywords": [
+    "seasonfx",
+    "seasonal-background",
+    "particle-effects",
+    "react-background",
+    "canvas-animation",
+    "snowfall",
+    "snow-effect",
+    "autumn-leaves",
+    "react-animation",
+    "background-animation"
+  ],
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vanshkatnor1505/seasonfx.git"
+  },
+  "homepage": "https://github.com/vanshkatnor1505/seasonfx#readme",
+  "bugs": {
+    "url": "https://github.com/vanshkatnor1505/seasonfx/issues"
   }
 }
