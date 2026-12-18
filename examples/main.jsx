@@ -80,6 +80,7 @@ function App() {
             >
               <option value="winter">Winter ❄️</option>
               <option value="autumn">Autumn 🍂</option>
+              <option value="spring">Spring 🌸</option>
             </select>
           </div>
 
