@@ -282,10 +282,12 @@ describe("SeasonalBackground", () => {
   });
 
   it("should throw an error for unsupported seasons", () => {
-    expect(() => {
-      render(<SeasonalBackground season="summer" />);
-    }).toThrow('Unsupported season: "summer"');
-  });
+  expect(() => {
+    render(<SeasonalBackground season="monsoon" />);
+  }).toThrow(
+    'Unsupported season: "monsoon". Currently supported: winter, autumn, spring, summer.'
+  );
+});
 
   it("should respond to dynamic reduced-motion preference changes", () => {
     let changeHandler;
