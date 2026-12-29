@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { WinterEffect } from "../seasons/WinterEffect.js";
 import { AutumnEffect } from "../seasons/AutumnEffect.js";
 import { SpringEffect } from "../seasons/SpringEffect.js";
+import { SummerEffect } from "../seasons/SummerEffect.js";
 
 import {
   THEMES,
@@ -52,12 +53,13 @@ export function SeasonalBackground({
     const EffectClass = {
       winter: WinterEffect,
       autumn: AutumnEffect,
-      spring: SpringEffect
+      spring: SpringEffect,
+      summer: SummerEffect
     }[season];
 
     if (!EffectClass) {
       throw new Error(
-        `Unsupported season: "${season}". Currently supported: winter, autumn, spring.`
+        `Unsupported season: "${season}". Currently supported: winter, autumn, spring, summer.`
       );
     }
 
@@ -87,8 +89,14 @@ export function SeasonalBackground({
         ...(colors ? { colors } : {}),
         ...(leafTypes ? { leafTypes } : {})
       });
-    } else {
+    } else if (season === "spring") {
       effect = new SpringEffect({
+        ...effectOptions,
+        ...(colors ? { colors } : {}),
+        ...(particleTypes ? { particleTypes } : {})
+      });
+    } else {
+      effect = new SummerEffect({
         ...effectOptions,
         ...(colors ? { colors } : {}),
         ...(particleTypes ? { particleTypes } : {})
@@ -202,7 +210,7 @@ export function SeasonalBackground({
 
     if (
       !effect ||
-      (season !== "autumn" && season !== "spring") ||
+      !["autumn", "spring", "summer"].includes(season) ||
       !colors
     ) {
       return;
@@ -222,7 +230,13 @@ export function SeasonalBackground({
   useEffect(() => {
     const effect = effectRef.current;
 
-    if (!effect || season !== "spring" || !particleTypes) return;
+    if (
+      !effect ||
+      (season !== "spring" && season !== "summer") ||
+      !particleTypes
+    ) {
+      return;
+    }
 
     effect.setParticleTypes(particleTypes);
   }, [particleTypes, season]);
