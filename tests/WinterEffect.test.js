@@ -1,12 +1,4 @@
-
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import { WinterEffect } from "../src/seasons/WinterEffect.js";
 
@@ -30,7 +22,9 @@ describe("WinterEffect", () => {
       beginPath: vi.fn(),
       moveTo: vi.fn(),
       lineTo: vi.fn(),
-      stroke: vi.fn()
+      stroke: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
     };
 
     canvas = {
@@ -41,8 +35,8 @@ describe("WinterEffect", () => {
       getContext: vi.fn(() => context),
       getBoundingClientRect: vi.fn(() => ({
         width: 800,
-        height: 600
-      }))
+        height: 600,
+      })),
     };
 
     vi.stubGlobal("devicePixelRatio", 1);
@@ -53,12 +47,12 @@ describe("WinterEffect", () => {
         const id = nextId++;
         callbacks.set(id, callback);
         return id;
-      })
+      }),
     );
 
     vi.stubGlobal(
       "cancelAnimationFrame",
-      vi.fn((id) => callbacks.delete(id))
+      vi.fn((id) => callbacks.delete(id)),
     );
   });
 
@@ -70,10 +64,70 @@ describe("WinterEffect", () => {
     const effect = new WinterEffect({
       canvas,
       intensity: 50,
-      maxParticles: 100
+      maxParticles: 100,
     });
 
     expect(effect.particleCount).toBe(50);
+
+    effect.destroy();
+  });
+
+  it("should initialize with selected particle types", () => {
+    const effect = new WinterEffect({
+      canvas,
+      particleTypes: ["dendritic"],
+    });
+
+    expect(
+      effect.system.engine.particles.every(
+        (particle) => particle.type === "dendritic",
+      ),
+    ).toBe(true);
+
+    effect.destroy();
+  });
+
+  it("should update existing particles when particle types change", () => {
+    const effect = new WinterEffect({
+      canvas,
+      particleTypes: ["classic"],
+    });
+
+    effect.setParticleTypes(["soft"]);
+
+    expect(
+      effect.system.engine.particles.every(
+        (particle) => particle.type === "soft",
+      ),
+    ).toBe(true);
+
+    effect.destroy();
+  });
+
+  it("should use updated particle types for newly created particles", () => {
+    const effect = new WinterEffect({ canvas });
+
+    effect.setParticleTypes(["stellar"]);
+
+    const particle = effect.createParticle();
+
+    expect(particle.type).toBe("stellar");
+
+    effect.destroy();
+  });
+
+  it("should reject invalid particle types", () => {
+    expect(
+      () =>
+        new WinterEffect({
+          canvas,
+          particleTypes: ["invalid"],
+        }),
+    ).toThrow(TypeError);
+
+    const effect = new WinterEffect({ canvas });
+
+    expect(() => effect.setParticleTypes([])).toThrow(TypeError);
 
     effect.destroy();
   });
@@ -82,7 +136,7 @@ describe("WinterEffect", () => {
     const effect = new WinterEffect({
       canvas,
       intensity: 100,
-      maxParticles: 40
+      maxParticles: 40,
     });
 
     expect(effect.particleCount).toBe(40);
@@ -91,17 +145,23 @@ describe("WinterEffect", () => {
   });
 
   it("should reject invalid intensity", () => {
-    expect(() => new WinterEffect({
-      canvas,
-      intensity: 150
-    })).toThrow(RangeError);
+    expect(
+      () =>
+        new WinterEffect({
+          canvas,
+          intensity: 150,
+        }),
+    ).toThrow(RangeError);
   });
 
   it("should reject invalid speed", () => {
-    expect(() => new WinterEffect({
-      canvas,
-      speed: 0
-    })).toThrow(RangeError);
+    expect(
+      () =>
+        new WinterEffect({
+          canvas,
+          speed: 0,
+        }),
+    ).toThrow(RangeError);
   });
 
   it("should start and stop animation", () => {
@@ -140,7 +200,7 @@ describe("WinterEffect", () => {
     const effect = new WinterEffect({
       canvas,
       intensity: 100,
-      maxParticles: 10
+      maxParticles: 10,
     });
 
     const particle = effect.system.engine.particles[0];
@@ -184,13 +244,13 @@ describe("WinterEffect", () => {
   it("should initialize particles with the supplied color", () => {
     const effect = new WinterEffect({
       canvas,
-      color: "#64748B"
+      color: "#64748B",
     });
 
     expect(
       effect.system.engine.particles.every(
-        (particle) => particle.color === "#64748B"
-      )
+        (particle) => particle.color === "#64748B",
+      ),
     ).toBe(true);
 
     effect.destroy();
@@ -203,8 +263,8 @@ describe("WinterEffect", () => {
 
     expect(
       effect.system.engine.particles.every(
-        (particle) => particle.color === "#64748B"
-      )
+        (particle) => particle.color === "#64748B",
+      ),
     ).toBe(true);
 
     expect(effect.color).toBe("#64748B");
