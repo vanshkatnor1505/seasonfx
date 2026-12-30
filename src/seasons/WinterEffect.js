@@ -1,6 +1,39 @@
 
 import { ParticleSystem } from "../core/ParticleSystem.js";
-import { createSnowflake, drawSnowflake } from "./winter.js";
+
+import {
+  createSnowflake,
+  drawSnowflake,
+  WINTER_PARTICLE_TYPES,
+} from "./winter.js";
+
+import { snowRegistry } from "./SnowRegistry.js";
+
+function validateParticleTypes(particleTypes) {
+  if (
+    !Array.isArray(particleTypes) ||
+    particleTypes.length === 0 ||
+    particleTypes.some((type) => !WINTER_PARTICLE_TYPES.includes(type))
+  ) {
+    throw new TypeError(
+      "particleTypes must contain valid winter particle types",
+    );
+  }
+}
+
+function validateColors(colors) {
+  if (
+    !Array.isArray(colors) ||
+    colors.length === 0 ||
+    colors.some(
+      (color) => typeof color !== "string" || !color.trim(),
+    )
+  ) {
+    throw new TypeError(
+      "colors must be a non-empty array of valid color strings",
+    );
+  }
+}
 
 export class WinterEffect {
   constructor({
@@ -11,7 +44,9 @@ export class WinterEffect {
     maxParticles = 200,
     pixelRatio,
     random = Math.random,
-    color = "#FFFFFF"
+    color = "#FFFFFF",
+    colors,
+    particleTypes = WINTER_PARTICLE_TYPES,
   } = {}) {
     if (!canvas) {
       throw new TypeError("A canvas element is required");
@@ -37,13 +72,24 @@ export class WinterEffect {
       throw new TypeError("color must be a non-empty string");
     }
 
+    validateParticleTypes(particleTypes);
+
+    if (colors !== undefined) {
+      validateColors(colors);
+    }
+
     this.canvas = canvas;
     this.intensity = intensity;
     this.speed = speed;
     this.wind = wind;
     this.maxParticles = maxParticles;
     this.random = random;
+
     this.color = color;
+    this.colors = colors ? [...colors] : [color];
+    this.hasCustomColors = colors !== undefined;
+
+    this.particleTypes = [...particleTypes];
 
     this.width = 0;
     this.height = 0;
@@ -54,12 +100,12 @@ export class WinterEffect {
       drawParticle: drawSnowflake,
       maxParticles,
       pixelRatio,
-      onUpdate: () => this.updateParticles()
+      onUpdate: (deltaTime) => this.updateParticles(deltaTime),
     });
 
     const bounds = this.getCanvasSize();
-    this.resize(bounds.width, bounds.height);
 
+    this.resize(bounds.width, bounds.height);
     this.populate();
   }
 
@@ -67,23 +113,32 @@ export class WinterEffect {
     const bounds = this.canvas.getBoundingClientRect?.();
 
     return {
-      width: bounds?.width || this.canvas.clientWidth || this.canvas.width,
-      height: bounds?.height || this.canvas.clientHeight || this.canvas.height
+      width:
+        bounds?.width ||
+        this.canvas.clientWidth ||
+        this.canvas.width,
+      height:
+        bounds?.height ||
+        this.canvas.clientHeight ||
+        this.canvas.height,
     };
+  }
+
+  getRandomColor() {
+    return this.colors[
+      Math.floor(this.random() * this.colors.length)
+    ];
   }
 
   createParticle() {
     const particle = createSnowflake({
       width: this.width,
       height: this.height,
-      random: this.random
+      random: this.random,
+      particleTypes: this.particleTypes,
     });
 
-    particle.baseVx = particle.vx;
-    particle.baseVy = particle.vy;
-    particle.color = this.color;
-
-    this.applyParticleMotion(particle);
+    particle.color = this.getRandomColor();
 
     return particle;
   }
@@ -96,7 +151,7 @@ export class WinterEffect {
   populate() {
     const count = Math.min(
       this.maxParticles,
-      Math.round(this.maxParticles * this.intensity / 100)
+      Math.round((this.maxParticles * this.intensity) / 100),
     );
 
     this.system.spawn(() => this.createParticle(), count);
@@ -111,7 +166,7 @@ export class WinterEffect {
 
     const targetCount = Math.min(
       this.maxParticles,
-      Math.round(this.maxParticles * intensity / 100)
+      Math.round((this.maxParticles * intensity) / 100),
     );
 
     const currentCount = this.particleCount;
@@ -119,7 +174,7 @@ export class WinterEffect {
     if (targetCount > currentCount) {
       this.system.spawn(
         () => this.createParticle(),
-        targetCount - currentCount
+        targetCount - currentCount,
       );
     } else if (targetCount < currentCount) {
       this.system.engine.particles.length = targetCount;
@@ -142,7 +197,7 @@ export class WinterEffect {
 
   setWind(wind) {
     if (!Number.isFinite(wind)) {
-      throw new RangeError("wind must be a finite number");
+      throw new TypeError("wind must be a finite number");
     }
 
     this.wind = wind;
@@ -159,6 +214,12 @@ export class WinterEffect {
 
     this.color = color;
 
+    if (this.hasCustomColors) {
+      return;
+    }
+
+    this.colors = [color];
+
     for (const particle of this.system.engine.particles) {
       particle.color = color;
     }
@@ -166,19 +227,85 @@ export class WinterEffect {
     this.system.render();
   }
 
-  updateParticles() {
-    for (const particle of this.system.engine.particles) {
-      if (particle.x < -particle.size) {
-        particle.x = this.width + particle.size;
-      } else if (particle.x > this.width + particle.size) {
-        particle.x = -particle.size;
-      }
+  setColors(colors) {
+    validateColors(colors);
 
+    this.colors = [...colors];
+    this.hasCustomColors = true;
+
+    for (const particle of this.system.engine.particles) {
+      particle.color = this.getRandomColor();
+    }
+
+    this.system.render();
+  }
+
+  clearColors() {
+    this.hasCustomColors = false;
+    this.colors = [this.color];
+
+    for (const particle of this.system.engine.particles) {
+      particle.color = this.color;
+    }
+
+    this.system.render();
+  }
+
+  setParticleTypes(particleTypes) {
+    validateParticleTypes(particleTypes);
+
+    this.particleTypes = [...particleTypes];
+
+    const particles = this.system.engine.particles;
+
+    for (let index = 0; index < particles.length; index++) {
+      const replacement = this.createParticle();
+
+      replacement.x = particles[index].x;
+      replacement.y = particles[index].y;
+
+      particles[index].reset(replacement);
+    }
+
+    this.system.render();
+  }
+
+  updateParticles(deltaTime = 0) {
+    for (const particle of this.system.engine.particles) {
+      // Reset particles that have left the bottom of the canvas.
       if (particle.y > this.height + particle.size) {
         const replacement = this.createParticle();
+
         replacement.y = -replacement.size;
         particle.reset(replacement);
+
+        continue;
       }
+
+      // Handle horizontal wrapping.
+      // Skip collision detection during the wrapping frame.
+      if (particle.x < -particle.size) {
+        particle.x = this.width + particle.size;
+        continue;
+      } else if (particle.x > this.width + particle.size) {
+        particle.x = -particle.size;
+        continue;
+      }
+
+      if (deltaTime > 0) {
+        const previousX = particle.x - particle.vx * deltaTime;
+        const previousY = particle.y - particle.vy * deltaTime;
+
+        snowRegistry.handleParticleCollision(
+          particle,
+          previousX,
+          previousY,
+        );
+      }
+    }
+
+    if (deltaTime > 0) {
+      snowRegistry.updateMelting(deltaTime);
     }
   }
 
