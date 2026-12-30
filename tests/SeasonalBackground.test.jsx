@@ -11,11 +11,15 @@ import {
 import { cleanup, render } from "@testing-library/react";
 
 import { SeasonalBackground } from "../src/react/SeasonalBackground.jsx";
+
 import { WinterEffect } from "../src/seasons/WinterEffect.js";
 import { AutumnEffect } from "../src/seasons/AutumnEffect.js";
+import { SpringEffect } from "../src/seasons/SpringEffect.js";
+import { SummerEffect } from "../src/seasons/SummerEffect.js";
 
-vi.mock("../src/seasons/WinterEffect.js", () => ({
-  WinterEffect: vi.fn(function (options) {
+
+function createMockEffect() {
+  return function (options) {
     this.options = options;
 
     this.isRunning = false;
@@ -51,46 +55,30 @@ vi.mock("../src/seasons/WinterEffect.js", () => ({
     this.setColor = vi.fn((color) => {
       this.color = color;
     });
-  })
+
+    this.setColors = vi.fn();
+    this.clearColors = vi.fn();
+
+    this.setLeafTypes = vi.fn();
+    this.setParticleTypes = vi.fn();
+  };
+}
+
+
+vi.mock("../src/seasons/WinterEffect.js", () => ({
+  WinterEffect: vi.fn(createMockEffect())
 }));
 
 vi.mock("../src/seasons/AutumnEffect.js", () => ({
-  AutumnEffect: vi.fn(function (options) {
-    this.options = options;
+  AutumnEffect: vi.fn(createMockEffect())
+}));
 
-    this.isRunning = false;
-    this.isPaused = false;
+vi.mock("../src/seasons/SpringEffect.js", () => ({
+  SpringEffect: vi.fn(createMockEffect())
+}));
 
-    this.start = vi.fn(() => {
-      this.isRunning = true;
-      this.isPaused = false;
-    });
-
-    this.pause = vi.fn(() => {
-      if (this.isRunning) {
-        this.isPaused = true;
-      }
-    });
-
-    this.resume = vi.fn(() => {
-      if (this.isRunning) {
-        this.isPaused = false;
-      }
-    });
-
-    this.destroy = vi.fn(() => {
-      this.isRunning = false;
-    });
-
-    this.resize = vi.fn();
-
-    this.setIntensity = vi.fn();
-    this.setSpeed = vi.fn();
-    this.setWind = vi.fn();
-
-    this.setColors = vi.fn();
-    this.setLeafTypes = vi.fn();
-  })
+vi.mock("../src/seasons/SummerEffect.js", () => ({
+  SummerEffect: vi.fn(createMockEffect())
 }));
 
 describe("SeasonalBackground", () => {
@@ -152,6 +140,8 @@ describe("SeasonalBackground", () => {
     }
   });
 
+  // General rendering tests
+
   it("should render the background container and canvas", () => {
     const { container } = render(<SeasonalBackground />);
 
@@ -161,6 +151,16 @@ describe("SeasonalBackground", () => {
       container.querySelector('[aria-hidden="true"]')
     ).not.toBeNull();
   });
+
+  it("should throw an error for unsupported seasons", () => {
+    expect(() => {
+      render(<SeasonalBackground season="monsoon" />);
+    }).toThrow(
+      'Unsupported season: "monsoon". Currently supported: winter, autumn, spring, summer.'
+    );
+  });
+
+  // Winter integration tests
 
   it("should initialize WinterEffect with the supplied props", () => {
     render(
@@ -280,14 +280,6 @@ describe("SeasonalBackground", () => {
 
     expect(effect.destroy).toHaveBeenCalledTimes(1);
   });
-
-  it("should throw an error for unsupported seasons", () => {
-  expect(() => {
-    render(<SeasonalBackground season="monsoon" />);
-  }).toThrow(
-    'Unsupported season: "monsoon". Currently supported: winter, autumn, spring, summer.'
-  );
-});
 
   it("should respond to dynamic reduced-motion preference changes", () => {
     let changeHandler;
@@ -462,7 +454,6 @@ describe("SeasonalBackground", () => {
     render(<SeasonalBackground season="autumn" />);
 
     expect(AutumnEffect).toHaveBeenCalledTimes(1);
-
     expect(WinterEffect).not.toHaveBeenCalled();
   });
 
@@ -477,9 +468,7 @@ describe("SeasonalBackground", () => {
     );
 
     expect(AutumnEffect).toHaveBeenCalledWith(
-      expect.objectContaining({
-        colors
-      })
+      expect.objectContaining({ colors })
     );
   });
 
@@ -494,9 +483,7 @@ describe("SeasonalBackground", () => {
     );
 
     expect(AutumnEffect).toHaveBeenCalledWith(
-      expect.objectContaining({
-        leafTypes
-      })
+      expect.objectContaining({ leafTypes })
     );
   });
 
@@ -587,6 +574,246 @@ describe("SeasonalBackground", () => {
     );
 
     const effect = vi.mocked(AutumnEffect).mock.instances[0];
+
+    unmount();
+
+    expect(effect.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  // Spring integration tests
+
+  it("should initialize SpringEffect when spring season is selected", () => {
+    render(<SeasonalBackground season="spring" />);
+
+    expect(SpringEffect).toHaveBeenCalledTimes(1);
+    expect(WinterEffect).not.toHaveBeenCalled();
+    expect(AutumnEffect).not.toHaveBeenCalled();
+    expect(SummerEffect).not.toHaveBeenCalled();
+  });
+
+  it("should pass custom colors to SpringEffect", () => {
+    const colors = ["#F9A8D4", "#FDA4AF"];
+
+    render(
+      <SeasonalBackground
+        season="spring"
+        colors={colors}
+      />
+    );
+
+    expect(SpringEffect).toHaveBeenCalledWith(
+      expect.objectContaining({ colors })
+    );
+  });
+
+  it("should pass custom particle types to SpringEffect", () => {
+    const particleTypes = ["petal", "blossom"];
+
+    render(
+      <SeasonalBackground
+        season="spring"
+        particleTypes={particleTypes}
+      />
+    );
+
+    expect(SpringEffect).toHaveBeenCalledWith(
+      expect.objectContaining({ particleTypes })
+    );
+  });
+
+  it("should update SpringEffect colors when colors change", () => {
+    const { rerender } = render(
+      <SeasonalBackground
+        season="spring"
+        colors={["#FF0000"]}
+      />
+    );
+
+    const effect = vi.mocked(SpringEffect).mock.instances[0];
+
+    rerender(
+      <SeasonalBackground
+        season="spring"
+        colors={["#000000", "#FFFFFF"]}
+      />
+    );
+
+    expect(effect.setColors).toHaveBeenLastCalledWith([
+      "#000000",
+      "#FFFFFF"
+    ]);
+  });
+
+  it("should update SpringEffect particle types when they change", () => {
+    const { rerender } = render(
+      <SeasonalBackground
+        season="spring"
+        particleTypes={["petal"]}
+      />
+    );
+
+    const effect = vi.mocked(SpringEffect).mock.instances[0];
+
+    rerender(
+      <SeasonalBackground
+        season="spring"
+        particleTypes={["blossom"]}
+      />
+    );
+
+    expect(effect.setParticleTypes).toHaveBeenLastCalledWith([
+      "blossom"
+    ]);
+  });
+
+  it("should not recreate SpringEffect when settings change", () => {
+    const { rerender } = render(
+      <SeasonalBackground
+        season="spring"
+        intensity={50}
+        speed={1}
+      />
+    );
+
+    expect(SpringEffect).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SeasonalBackground
+        season="spring"
+        intensity={80}
+        speed={2}
+      />
+    );
+
+    expect(SpringEffect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should destroy SpringEffect when the component unmounts", () => {
+    const { unmount } = render(
+      <SeasonalBackground season="spring" />
+    );
+
+    const effect = vi.mocked(SpringEffect).mock.instances[0];
+
+    unmount();
+
+    expect(effect.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  // Summer integration tests
+
+  it("should initialize SummerEffect when summer season is selected", () => {
+    render(<SeasonalBackground season="summer" />);
+
+    expect(SummerEffect).toHaveBeenCalledTimes(1);
+    expect(WinterEffect).not.toHaveBeenCalled();
+    expect(AutumnEffect).not.toHaveBeenCalled();
+    expect(SpringEffect).not.toHaveBeenCalled();
+  });
+
+  it("should pass custom colors to SummerEffect", () => {
+    const colors = ["#FDE047", "#F59E0B"];
+
+    render(
+      <SeasonalBackground
+        season="summer"
+        colors={colors}
+      />
+    );
+
+    expect(SummerEffect).toHaveBeenCalledWith(
+      expect.objectContaining({ colors })
+    );
+  });
+
+  it("should pass custom particle types to SummerEffect", () => {
+    const particleTypes = ["pollen", "glow"];
+
+    render(
+      <SeasonalBackground
+        season="summer"
+        particleTypes={particleTypes}
+      />
+    );
+
+    expect(SummerEffect).toHaveBeenCalledWith(
+      expect.objectContaining({ particleTypes })
+    );
+  });
+
+  it("should update SummerEffect colors when colors change", () => {
+    const { rerender } = render(
+      <SeasonalBackground
+        season="summer"
+        colors={["#FF0000"]}
+      />
+    );
+
+    const effect = vi.mocked(SummerEffect).mock.instances[0];
+
+    rerender(
+      <SeasonalBackground
+        season="summer"
+        colors={["#FDE047", "#F59E0B"]}
+      />
+    );
+
+    expect(effect.setColors).toHaveBeenLastCalledWith([
+      "#FDE047",
+      "#F59E0B"
+    ]);
+  });
+
+  it("should update SummerEffect particle types when they change", () => {
+    const { rerender } = render(
+      <SeasonalBackground
+        season="summer"
+        particleTypes={["pollen"]}
+      />
+    );
+
+    const effect = vi.mocked(SummerEffect).mock.instances[0];
+
+    rerender(
+      <SeasonalBackground
+        season="summer"
+        particleTypes={["glow"]}
+      />
+    );
+
+    expect(effect.setParticleTypes).toHaveBeenLastCalledWith([
+      "glow"
+    ]);
+  });
+
+  it("should not recreate SummerEffect when settings change", () => {
+    const { rerender } = render(
+      <SeasonalBackground
+        season="summer"
+        intensity={50}
+        speed={1}
+      />
+    );
+
+    expect(SummerEffect).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SeasonalBackground
+        season="summer"
+        intensity={80}
+        speed={2}
+      />
+    );
+
+    expect(SummerEffect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should destroy SummerEffect when the component unmounts", () => {
+    const { unmount } = render(
+      <SeasonalBackground season="summer" />
+    );
+
+    const effect = vi.mocked(SummerEffect).mock.instances[0];
 
     unmount();
 
