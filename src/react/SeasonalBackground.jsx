@@ -10,13 +10,13 @@ import {
   THEMES,
   resolveTheme,
   getThemeColors,
-  getSystemTheme
+  getSystemTheme,
 } from "../themes/theme.js";
 
 function getSnowflakeColor(theme) {
   const resolvedTheme = resolveTheme(
     theme,
-    getSystemTheme() === THEMES.DARK
+    getSystemTheme() === THEMES.DARK,
   );
 
   return getThemeColors(resolvedTheme).snowflake;
@@ -34,7 +34,7 @@ export function SeasonalBackground({
   particleTypes,
   paused = false,
   className = "",
-  style = {}
+  style = {},
 }) {
   resolveTheme(theme);
 
@@ -45,21 +45,23 @@ export function SeasonalBackground({
   const pausedRef = useRef(paused);
   const motionReducedRef = useRef(false);
   const themeRef = useRef(theme);
+  const colorsRef = useRef(colors);
 
   pausedRef.current = paused;
   themeRef.current = theme;
+  colorsRef.current = colors;
 
   useEffect(() => {
     const EffectClass = {
       winter: WinterEffect,
       autumn: AutumnEffect,
       spring: SpringEffect,
-      summer: SummerEffect
+      summer: SummerEffect,
     }[season];
 
     if (!EffectClass) {
       throw new Error(
-        `Unsupported season: "${season}". Currently supported: winter, autumn, spring, summer.`
+        `Unsupported season: "${season}". Currently supported: winter, autumn, spring, summer.`,
       );
     }
 
@@ -73,7 +75,7 @@ export function SeasonalBackground({
       intensity,
       speed,
       wind,
-      maxParticles
+      maxParticles,
     };
 
     let effect;
@@ -81,25 +83,27 @@ export function SeasonalBackground({
     if (season === "winter") {
       effect = new WinterEffect({
         ...effectOptions,
-        color: getSnowflakeColor(themeRef.current)
+        color: getSnowflakeColor(themeRef.current),
+        ...(colors ? { colors } : {}),
+        ...(particleTypes ? { particleTypes } : {}),
       });
     } else if (season === "autumn") {
       effect = new AutumnEffect({
         ...effectOptions,
         ...(colors ? { colors } : {}),
-        ...(leafTypes ? { leafTypes } : {})
+        ...(leafTypes ? { leafTypes } : {}),
       });
     } else if (season === "spring") {
       effect = new SpringEffect({
         ...effectOptions,
         ...(colors ? { colors } : {}),
-        ...(particleTypes ? { particleTypes } : {})
+        ...(particleTypes ? { particleTypes } : {}),
       });
     } else {
       effect = new SummerEffect({
         ...effectOptions,
         ...(colors ? { colors } : {}),
-        ...(particleTypes ? { particleTypes } : {})
+        ...(particleTypes ? { particleTypes } : {}),
       });
     }
 
@@ -125,12 +129,12 @@ export function SeasonalBackground({
     resize();
 
     const motionQuery = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)"
+      "(prefers-reduced-motion: reduce)",
     );
 
     const syncPlayback = (event) => {
       motionReducedRef.current = Boolean(
-        event?.matches ?? motionQuery?.matches
+        event?.matches ?? motionQuery?.matches,
       );
 
       const shouldPause =
@@ -150,13 +154,14 @@ export function SeasonalBackground({
     motionQuery?.addEventListener?.("change", syncPlayback);
 
     const colorQuery = window.matchMedia?.(
-      "(prefers-color-scheme: dark)"
+      "(prefers-color-scheme: dark)",
     );
 
     const syncTheme = () => {
       if (
         season === "winter" &&
-        themeRef.current === THEMES.AUTO
+        themeRef.current === THEMES.AUTO &&
+        !colorsRef.current
       ) {
         effect.setColor(getSnowflakeColor(THEMES.AUTO));
       }
@@ -202,21 +207,33 @@ export function SeasonalBackground({
 
     if (!effect || season !== "winter") return;
 
+    if (colors) return;
+
     effect.setColor(getSnowflakeColor(theme));
-  }, [theme, season]);
+  }, [theme, season, colors]);
 
   useEffect(() => {
     const effect = effectRef.current;
 
-    if (
-      !effect ||
-      !["autumn", "spring", "summer"].includes(season) ||
-      !colors
-    ) {
+    if (!effect) return;
+
+    if (season === "winter") {
+      if (colors) {
+        effect.setColors(colors);
+      } else {
+        effect.clearColors();
+        effect.setColor(getSnowflakeColor(themeRef.current));
+      }
+
       return;
     }
 
-    effect.setColors(colors);
+    if (
+      ["autumn", "spring", "summer"].includes(season) &&
+      colors
+    ) {
+      effect.setColors(colors);
+    }
   }, [colors, season]);
 
   useEffect(() => {
@@ -232,7 +249,7 @@ export function SeasonalBackground({
 
     if (
       !effect ||
-      (season !== "spring" && season !== "summer") ||
+      !["winter", "spring", "summer"].includes(season) ||
       !particleTypes
     ) {
       return;
@@ -254,7 +271,7 @@ export function SeasonalBackground({
         overflow: "hidden",
         pointerEvents: "none",
         zIndex: -1,
-        ...style
+        ...style,
       }}
     >
       <canvas
@@ -262,7 +279,7 @@ export function SeasonalBackground({
         style={{
           display: "block",
           width: "100%",
-          height: "100%"
+          height: "100%",
         }}
       />
     </div>
