@@ -223,9 +223,14 @@ export class SnowRegistry {
       ),
     );
 
+    const contribution =
+      radius === 0
+        ? 1
+        : Math.max(0.5, radius * 0.35);
+
     surface.accumulator.addSnow(
       relativeX,
-      Math.max(0.5, radius * 0.35),
+      contribution,
     );
 
     this.notify(surface);
