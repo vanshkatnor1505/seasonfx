@@ -18,6 +18,10 @@ export class Particle {
     this.vx = vx;
     this.vy = vy;
 
+    // Preserve original velocities for motion scaling.
+    this.baseVx = vx;
+    this.baseVy = vy;
+
     this.size = size;
     this.opacity = opacity;
 
@@ -29,14 +33,11 @@ export class Particle {
   }
 
   update(deltaTime) {
-    // Update particle position
     this.x += this.vx * deltaTime;
     this.y += this.vy * deltaTime;
 
-    // Update particle rotation
     this.rotation += this.rotationSpeed * deltaTime;
 
-    // Decrease remaining lifetime
     if (this.life !== Infinity) {
       this.life = Math.max(0, this.life - deltaTime);
     }
