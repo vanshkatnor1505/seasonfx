@@ -8,6 +8,10 @@ import {
   AUTUMN_LEAF_TYPES
 } from "./autumn.js";
 
+import { autumnRegistry } from "./AutumnRegistry.js";
+
+const AUTUMN_LEAF_SCALE = 0.68;
+
 function validateColors(colors) {
   if (
     !Array.isArray(colors) ||
@@ -91,13 +95,12 @@ export class AutumnEffect {
       drawParticle: drawAutumnLeaf,
       maxParticles,
       pixelRatio,
-      onUpdate: () => this.updateParticles()
+      onUpdate: (deltaTime) => this.updateParticles(deltaTime)
     });
 
     const bounds = this.getCanvasSize();
 
     this.resize(bounds.width, bounds.height);
-
     this.populate();
   }
 
@@ -118,6 +121,13 @@ export class AutumnEffect {
       leafTypes: this.leafTypes
     });
 
+    particle.leafType =
+      this.leafTypes[
+        Math.floor(this.random() * this.leafTypes.length)
+      ];
+
+    particle.size *= AUTUMN_LEAF_SCALE;
+
     particle.baseVx = particle.vx;
     particle.baseVy = particle.vy;
 
@@ -127,6 +137,8 @@ export class AutumnEffect {
       ];
 
     this.applyParticleMotion(particle);
+
+    particle.widthScale = 0.72 + this.random() * 0.35;
 
     return particle;
   }
@@ -225,14 +237,64 @@ export class AutumnEffect {
     this.system.render();
   }
 
-  updateParticles() {
-    for (const particle of this.system.engine.particles) {
+  updateParticles(deltaTime = 0) {
+    const particles = this.system.engine.particles;
+
+    const canvasBounds = this.canvas.getBoundingClientRect?.();
+
+    const offsetX = canvasBounds?.left ?? 0;
+    const offsetY = canvasBounds?.top ?? 0;
+
+    const hasDeltaTime =
+      Number.isFinite(deltaTime) && deltaTime > 0;
+
+    for (const particle of particles) {
+      // Reconstruct the position before the engine updated this particle.
+      const previousX = hasDeltaTime
+        ? particle.x - particle.vx * deltaTime
+        : particle.x;
+
+      const previousY = hasDeltaTime
+        ? particle.y - particle.vy * deltaTime
+        : particle.y;
+
+      // Convert canvas-local coordinates into viewport coordinates.
+      const viewportPreviousX = previousX + offsetX;
+      const viewportPreviousY = previousY + offsetY;
+
+      const viewportCurrentX = particle.x + offsetX;
+      const viewportCurrentY = particle.y + offsetY;
+
+      // Check whether this leaf landed on a registered surface.
+      const landed = hasDeltaTime && autumnRegistry.handleParticleCollision(
+        {
+          ...particle,
+          x: viewportCurrentX,
+          y: viewportCurrentY
+        },
+        viewportPreviousX,
+        viewportPreviousY
+      );
+
+      if (landed) {
+        // Replace the landed leaf so the background keeps flowing.
+        const replacement = this.createParticle();
+
+        replacement.y = -replacement.size;
+
+        particle.reset(replacement);
+
+        continue;
+      }
+
+      // Horizontal wrapping.
       if (particle.x < -particle.size) {
         particle.x = this.width + particle.size;
       } else if (particle.x > this.width + particle.size) {
         particle.x = -particle.size;
       }
 
+      // Recycle leaves that reach the bottom.
       if (particle.y > this.height + particle.size) {
         const replacement = this.createParticle();
 
@@ -295,7 +357,6 @@ export class AutumnEffect {
     if (this.isDestroyed) return;
 
     this.system.destroy();
-
     this.isDestroyed = true;
   }
 
