@@ -12,6 +12,11 @@ export class CanvasRenderer {
       throw new Error("Unable to create 2D canvas context");
     }
 
+    if (pixelRatio !== undefined &&
+        (!Number.isFinite(pixelRatio) || pixelRatio <= 0)) {
+      throw new RangeError("pixelRatio must be a positive number");
+    }
+
     this.pixelRatio =
       pixelRatio ?? globalThis.devicePixelRatio ?? 1;
 
