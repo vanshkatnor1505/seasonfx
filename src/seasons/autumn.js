@@ -17,13 +17,13 @@ export const AUTUMN_LEAF_TYPES = [
   "classic"
 ];
 
+const OMITTED_LEAF_TYPES = Symbol("omitted leaf types");
+
 function validateLeafTypes(leafTypes) {
   if (
     !Array.isArray(leafTypes) ||
     leafTypes.length === 0 ||
-    leafTypes.some(
-      (type) => !AUTUMN_LEAF_TYPES.includes(type)
-    )
+    leafTypes.some((type) => !AUTUMN_LEAF_TYPES.includes(type))
   ) {
     throw new TypeError(
       `leafTypes must contain valid types: ${AUTUMN_LEAF_TYPES.join(", ")}`
@@ -31,12 +31,15 @@ function validateLeafTypes(leafTypes) {
   }
 }
 
-export function createAutumnLeaf({
-  width,
-  height,
-  random = Math.random,
-  leafTypes = AUTUMN_LEAF_TYPES
-} = {}) {
+export function createAutumnLeaf(options = {}) {
+  const {
+    width,
+    height,
+    random = Math.random,
+  } = options;
+  const leafTypes = Object.hasOwn(options, "leafTypes")
+    ? options.leafTypes
+    : OMITTED_LEAF_TYPES;
   if (!Number.isFinite(width) || width <= 0) {
     throw new RangeError("width must be a positive number");
   }
@@ -49,7 +52,12 @@ export function createAutumnLeaf({
     throw new TypeError("random must be a function");
   }
 
-  validateLeafTypes(leafTypes);
+  const types =
+    leafTypes === OMITTED_LEAF_TYPES
+      ? AUTUMN_LEAF_TYPES
+      : leafTypes;
+
+  validateLeafTypes(types);
 
   const particle = new Particle({
     x: random() * width,
@@ -68,204 +76,282 @@ export function createAutumnLeaf({
     ];
 
   particle.leafType =
-    leafTypes[
-      Math.floor(random() * leafTypes.length)
+    types[
+      Math.floor(random() * types.length)
     ];
+
+  // Individual variation for more organic movement.
+  particle.flutterPhase = random() * Math.PI * 2;
+  particle.flutterSpeed = 0.7 + random() * 1.3;
+  particle.depth = 0.65 + random() * 0.35;
 
   return particle;
 }
 
+// --------------------------------------------------
+// LEAF SHAPES
+// --------------------------------------------------
+
 function drawMapleLeaf(context, size) {
-  const points = [
-    [0, -1],
-    [0.22, -0.48],
-    [0.72, -0.78],
-    [0.62, -0.24],
-    [1, -0.12],
-    [0.48, 0.22],
-    [0.62, 0.75],
-    [0.12, 0.52],
-    [0, 1],
-    [-0.12, 0.52],
-    [-0.62, 0.75],
-    [-0.48, 0.22],
-    [-1, -0.12],
-    [-0.62, -0.24],
-    [-0.72, -0.78],
-    [-0.22, -0.48]
-  ];
+  const s = size;
 
   context.beginPath();
-  context.moveTo(points[0][0] * size, points[0][1] * size);
+  context.moveTo(0, -s);
 
-  for (let i = 1; i < points.length; i++) {
-    context.lineTo(
-      points[i][0] * size,
-      points[i][1] * size
-    );
-  }
+  context.bezierCurveTo(
+    s * 0.12, -s * 0.72,
+    s * 0.35, -s * 0.75,
+    s * 0.55, -s * 0.88
+  );
+
+  context.lineTo(s * 0.48, -s * 0.48);
+  context.lineTo(s * 0.95, -s * 0.62);
+  context.lineTo(s * 0.72, -s * 0.18);
+  context.lineTo(s, -s * 0.08);
+  context.lineTo(s * 0.48, s * 0.16);
+  context.lineTo(s * 0.63, s * 0.72);
+  context.lineTo(s * 0.15, s * 0.48);
+  context.lineTo(0, s);
+
+  context.lineTo(-s * 0.15, s * 0.48);
+  context.lineTo(-s * 0.63, s * 0.72);
+  context.lineTo(-s * 0.48, s * 0.16);
+  context.lineTo(-s, -s * 0.08);
+  context.lineTo(-s * 0.72, -s * 0.18);
+  context.lineTo(-s * 0.95, -s * 0.62);
+  context.lineTo(-s * 0.48, -s * 0.48);
+  context.lineTo(-s * 0.55, -s * 0.88);
+
+  context.bezierCurveTo(
+    -s * 0.35, -s * 0.75,
+    -s * 0.12, -s * 0.72,
+    0, -s
+  );
 
   context.closePath();
-  context.fill();
-
-  context.beginPath();
-  context.moveTo(0, -size * 0.85);
-  context.lineTo(0, size * 0.85);
-  context.stroke();
 }
 
 function drawOakLeaf(context, size) {
-  context.beginPath();
-  context.moveTo(0, -size);
-
-  context.bezierCurveTo(
-    size * 0.2, -size * 0.65,
-    size * 0.95, -size * 0.9,
-    size * 0.7, -size * 0.35
-  );
-
-  context.bezierCurveTo(
-    size * 1.1, -size * 0.1,
-    size * 0.85, size * 0.25,
-    size * 0.45, size * 0.3
-  );
-
-  context.bezierCurveTo(
-    size * 0.55, size * 0.85,
-    size * 0.1, size,
-    0, size
-  );
-
-  context.bezierCurveTo(
-    -size * 0.1, size,
-    -size * 0.55, size * 0.85,
-    -size * 0.45, size * 0.3
-  );
-
-  context.bezierCurveTo(
-    -size * 0.85, size * 0.25,
-    -size * 1.1, -size * 0.1,
-    -size * 0.7, -size * 0.35
-  );
-
-  context.bezierCurveTo(
-    -size * 0.95, -size * 0.9,
-    -size * 0.2, -size * 0.65,
-    0, -size
-  );
-
-  context.fill();
+  const s = size;
 
   context.beginPath();
-  context.moveTo(0, -size * 0.85);
-  context.lineTo(0, size * 0.85);
-  context.stroke();
+  context.moveTo(0, -s);
+
+  context.bezierCurveTo(
+    s * 0.28, -s * 0.82,
+    s * 0.55, -s * 0.98,
+    s * 0.48, -s * 0.58
+  );
+
+  context.bezierCurveTo(
+    s * 1.05, -s * 0.55,
+    s * 0.82, -s * 0.12,
+    s * 0.48, -s * 0.08
+  );
+
+  context.bezierCurveTo(
+    s * 1.02, s * 0.18,
+    s * 0.65, s * 0.48,
+    s * 0.32, s * 0.42
+  );
+
+  context.bezierCurveTo(
+    s * 0.48, s * 0.9,
+    s * 0.12, s,
+    0, s
+  );
+
+  context.bezierCurveTo(
+    -s * 0.12, s,
+    -s * 0.48, s * 0.9,
+    -s * 0.32, s * 0.42
+  );
+
+  context.bezierCurveTo(
+    -s * 0.65, s * 0.48,
+    -s * 1.02, s * 0.18,
+    -s * 0.48, -s * 0.08
+  );
+
+  context.bezierCurveTo(
+    -s * 0.82, -s * 0.12,
+    -s * 1.05, -s * 0.55,
+    -s * 0.48, -s * 0.58
+  );
+
+  context.bezierCurveTo(
+    -s * 0.55, -s * 0.98,
+    -s * 0.28, -s * 0.82,
+    0, -s
+  );
+
+  context.closePath();
 }
 
 function drawBirchLeaf(context, size) {
-  const steps = 20;
+  const s = size;
 
   context.beginPath();
+  context.moveTo(0, -s);
 
-  for (let i = 0; i <= steps; i++) {
-    const angle = -Math.PI / 2 + (Math.PI * i) / steps;
-    const radius = i % 2 === 0 ? size : size * 0.88;
+  context.bezierCurveTo(
+    s * 0.42, -s * 0.75,
+    s * 0.72, -s * 0.28,
+    s * 0.58, s * 0.15
+  );
 
-    context.lineTo(
-      Math.cos(angle) * radius * 0.65,
-      Math.sin(angle) * radius
-    );
-  }
+  context.bezierCurveTo(
+    s * 0.48, s * 0.55,
+    s * 0.18, s * 0.88,
+    0, s
+  );
 
-  for (let i = steps; i >= 0; i--) {
-    const angle = -Math.PI / 2 + (Math.PI * i) / steps;
-    const radius = i % 2 === 0 ? size : size * 0.88;
+  context.bezierCurveTo(
+    -s * 0.18, s * 0.88,
+    -s * 0.48, s * 0.55,
+    -s * 0.58, s * 0.15
+  );
 
-    context.lineTo(
-      -Math.cos(angle) * radius * 0.65,
-      Math.sin(angle) * radius
-    );
-  }
+  context.bezierCurveTo(
+    -s * 0.72, -s * 0.28,
+    -s * 0.42, -s * 0.75,
+    0, -s
+  );
 
   context.closePath();
-  context.fill();
-
-  context.beginPath();
-  context.moveTo(0, -size * 0.85);
-  context.lineTo(0, size * 0.9);
-  context.stroke();
 }
 
 function drawGinkgoLeaf(context, size) {
-  context.beginPath();
-  context.moveTo(0, size * 0.8);
-
-  context.bezierCurveTo(
-    -size * 0.15, size * 0.2,
-    -size, -size * 0.15,
-    -size * 0.95, -size * 0.55
-  );
-
-  context.bezierCurveTo(
-    -size * 0.65, -size * 1.05,
-    -size * 0.2, -size * 0.85,
-    0, -size * 0.5
-  );
-
-  context.bezierCurveTo(
-    size * 0.2, -size * 0.85,
-    size * 0.65, -size * 1.05,
-    size * 0.95, -size * 0.55
-  );
-
-  context.bezierCurveTo(
-    size, -size * 0.15,
-    size * 0.15, size * 0.2,
-    0, size * 0.8
-  );
-
-  context.fill();
+  const s = size;
 
   context.beginPath();
+  context.moveTo(0, s * 0.9);
 
-  for (let i = -3; i <= 3; i++) {
-    context.moveTo(0, size * 0.75);
-    context.lineTo(i * size * 0.22, -size * 0.65);
-  }
+  context.bezierCurveTo(
+    -s * 0.2, s * 0.45,
+    -s * 0.95, s * 0.08,
+    -s * 0.88, -s * 0.52
+  );
 
-  context.stroke();
+  context.bezierCurveTo(
+    -s * 0.72, -s * 1.08,
+    -s * 0.2, -s * 0.88,
+    0, -s * 0.5
+  );
+
+  context.bezierCurveTo(
+    s * 0.2, -s * 0.88,
+    s * 0.72, -s * 1.08,
+    s * 0.88, -s * 0.52
+  );
+
+  context.bezierCurveTo(
+    s * 0.95, s * 0.08,
+    s * 0.2, s * 0.45,
+    0, s * 0.9
+  );
+
+  context.closePath();
 }
 
 function drawClassicLeaf(context, size) {
-  context.beginPath();
+  const s = size;
 
-  context.moveTo(0, -size);
+  context.beginPath();
+  context.moveTo(0, -s);
 
   context.bezierCurveTo(
-    size * 0.9,
-    -size * 0.7,
-    size,
-    size * 0.3,
-    0,
-    size
+    s * 0.48, -s * 0.75,
+    s * 0.92, -s * 0.1,
+    s * 0.55, s * 0.55
+  );
+
+  context.quadraticCurveTo(
+    s * 0.25, s * 0.92,
+    0, s
+  );
+
+  context.quadraticCurveTo(
+    -s * 0.25, s * 0.92,
+    -s * 0.55, s * 0.55
   );
 
   context.bezierCurveTo(
-    -size,
-    size * 0.3,
-    -size * 0.9,
-    -size * 0.7,
-    0,
-    -size
+    -s * 0.92, -s * 0.1,
+    -s * 0.48, -s * 0.75,
+    0, -s
   );
 
-  context.fill();
-
-  context.beginPath();
-  context.moveTo(0, -size * 0.8);
-  context.lineTo(0, size * 0.85);
-  context.stroke();
+  context.closePath();
 }
+
+// --------------------------------------------------
+// VEIN DETAILS
+// --------------------------------------------------
+
+function drawLeafVeins(context, size, leafType) {
+  const s = size;
+
+  context.strokeStyle = "rgba(75, 35, 12, 0.48)";
+  context.lineWidth = Math.max(0.35, s * 0.025);
+  context.lineCap = "round";
+
+  // Central vein.
+  context.beginPath();
+  context.moveTo(0, -s * 0.86);
+  context.quadraticCurveTo(
+    s * 0.035,
+    0,
+    0,
+    s * 0.84
+  );
+  context.stroke();
+
+  if (leafType === "ginkgo") {
+    // Fan-shaped veins.
+    for (let i = -4; i <= 4; i++) {
+      if (i === 0) continue;
+
+      context.beginPath();
+      context.moveTo(0, s * 0.72);
+      context.quadraticCurveTo(
+        i * s * 0.12,
+        -s * 0.05,
+        i * s * 0.17,
+        -s * 0.55
+      );
+      context.stroke();
+    }
+  } else {
+    // Branching veins.
+    const levels = [0.48, 0.12, -0.25, -0.58];
+
+    for (const level of levels) {
+      const y = level * s;
+      const direction = level > 0 ? -1 : 1;
+      const length = s * (0.28 + Math.abs(level) * 0.16);
+
+      for (const side of [-1, 1]) {
+        context.beginPath();
+        context.moveTo(0, y);
+
+        context.quadraticCurveTo(
+          side * length * 0.45,
+          y + direction * s * 0.08,
+          side * length,
+          y + direction * s * 0.18
+        );
+
+        context.stroke();
+      }
+    }
+  }
+
+}
+
+// --------------------------------------------------
+// DRAWING
+// --------------------------------------------------
 
 const LEAF_DRAWERS = {
   maple: drawMapleLeaf,
@@ -295,17 +381,61 @@ export function drawAutumnLeaf(context, particle) {
   context.save();
 
   try {
-    context.translate(x, y);
-    context.rotate(rotation);
+    context.save();
 
-    context.globalAlpha = opacity;
-    context.fillStyle = color;
-    context.strokeStyle = "#78350F";
-    context.lineWidth = Math.max(0.6, size * 0.08);
-    context.lineCap = "round";
-    context.lineJoin = "round";
+    try {
+      context.translate(x, y);
+      context.rotate(rotation);
 
-    drawShape(context, size);
+      // Subtle width variation gives leaves a less uniform appearance.
+      const widthScale = particle.widthScale ?? 0.85;
+
+      context.scale(widthScale, 1);
+
+      context.globalAlpha = opacity;
+
+      // Soft directional shading.
+      const gradient = context.createLinearGradient(
+        -size,
+        -size * 0.4,
+        size,
+        size * 0.5
+      );
+
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(0.48, color);
+      gradient.addColorStop(1, "#78350F");
+
+      context.fillStyle = gradient;
+      context.strokeStyle = "rgba(85, 40, 12, 0.45)";
+      context.lineWidth = Math.max(0.4, size * 0.035);
+      context.lineJoin = "round";
+      context.lineCap = "round";
+
+      // Leaf body.
+      drawShape(context, size);
+      context.fill();
+      context.stroke();
+
+      // Veins.
+      drawLeafVeins(context, size, leafType);
+
+      // Soft highlight along one side of the central vein.
+      context.strokeStyle = "rgba(255, 235, 180, 0.28)";
+      context.lineWidth = Math.max(0.3, size * 0.018);
+
+      context.beginPath();
+      context.moveTo(-size * 0.035, -size * 0.55);
+      context.quadraticCurveTo(
+        -size * 0.1,
+        0,
+        -size * 0.025,
+        size * 0.55
+      );
+      context.stroke();
+    } finally {
+      context.restore();
+    }
   } finally {
     context.restore();
   }
