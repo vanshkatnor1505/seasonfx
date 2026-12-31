@@ -1,3 +1,4 @@
+
 import { ParticleEngine } from "./ParticleEngine.js";
 import { AnimationLoop } from "./AnimationLoop.js";
 import { CanvasRenderer } from "./CanvasRenderer.js";
@@ -19,11 +20,11 @@ export class ParticleSystem {
       throw new TypeError("onUpdate must be a function");
     }
 
-    this.onUpdate = onUpdate;
-
     if (!canvas) {
       throw new TypeError("A canvas element is required");
     }
+
+    this.onUpdate = onUpdate;
 
     this.engine = new ParticleEngine({ maxParticles });
 
@@ -32,6 +33,7 @@ export class ParticleSystem {
     });
 
     this.drawParticle = drawParticle;
+    this.canvas = canvas;
 
     this.loop = new AnimationLoop({
       maxDeltaTime,
@@ -40,8 +42,24 @@ export class ParticleSystem {
         this.render();
       },
     });
+  }
 
-    this.canvas = canvas;
+  get particles() {
+    return this.engine.particles;
+  }
+
+  set particles(value) {
+    if (!Array.isArray(value)) {
+      throw new TypeError("particles must be an array");
+    }
+
+    if (value.length > this.engine.maxParticles) {
+      throw new RangeError(
+        "particles cannot exceed maxParticles",
+      );
+    }
+
+    this.engine.particles = value;
   }
 
   update(deltaTime) {
@@ -50,7 +68,10 @@ export class ParticleSystem {
   }
 
   render() {
-    this.renderer.render(this.engine.particles, this.drawParticle);
+    this.renderer.render(
+      this.engine.particles,
+      this.drawParticle,
+    );
   }
 
   resize(width, height) {
