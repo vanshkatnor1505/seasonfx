@@ -1,10 +1,11 @@
-
 import { useEffect, useRef } from "react";
 
 import { WinterEffect } from "../seasons/WinterEffect.js";
 import { AutumnEffect } from "../seasons/AutumnEffect.js";
 import { SpringEffect } from "../seasons/SpringEffect.js";
 import { SummerEffect } from "../seasons/SummerEffect.js";
+import { SakuraEffect } from "../seasons/SakuraEffect.js";
+import { MonsoonEffect } from "../seasons/MonsoonEffect.js";
 
 import {
   THEMES,
@@ -14,10 +15,7 @@ import {
 } from "../themes/theme.js";
 
 function getSnowflakeColor(theme) {
-  const resolvedTheme = resolveTheme(
-    theme,
-    getSystemTheme() === THEMES.DARK,
-  );
+  const resolvedTheme = resolveTheme(theme, getSystemTheme() === THEMES.DARK);
 
   return getThemeColors(resolvedTheme).snowflake;
 }
@@ -35,6 +33,10 @@ export function SeasonalBackground({
   paused = false,
   className = "",
   style = {},
+
+  // Sakura Petal Whirl settings.
+  vortexRadius = 160,
+  vortexStrength = 1,
 }) {
   resolveTheme(theme);
 
@@ -51,17 +53,23 @@ export function SeasonalBackground({
   themeRef.current = theme;
   colorsRef.current = colors;
 
+  // ==========================================
+  // INITIALIZE SEASONAL EFFECT
+  // ==========================================
+
   useEffect(() => {
     const EffectClass = {
       winter: WinterEffect,
       autumn: AutumnEffect,
       spring: SpringEffect,
       summer: SummerEffect,
+      sakura: SakuraEffect,
+      monsoon: MonsoonEffect,
     }[season];
 
     if (!EffectClass) {
       throw new Error(
-        `Unsupported season: "${season}". Currently supported: winter, autumn, spring, summer.`,
+        `Unsupported season: "${season}". Currently supported: winter, autumn, spring, summer, sakura, monsoon.`,
       );
     }
 
@@ -99,8 +107,22 @@ export function SeasonalBackground({
         ...(colors ? { colors } : {}),
         ...(particleTypes ? { particleTypes } : {}),
       });
-    } else {
+    } else if (season === "summer") {
       effect = new SummerEffect({
+        ...effectOptions,
+        ...(colors ? { colors } : {}),
+        ...(particleTypes ? { particleTypes } : {}),
+      });
+    } else if (season === "sakura") {
+      effect = new SakuraEffect({
+        ...effectOptions,
+        vortexRadius,
+        vortexStrength,
+        ...(colors ? { colors } : {}),
+        ...(particleTypes ? { particleTypes } : {}),
+      });
+    } else {
+      effect = new MonsoonEffect({
         ...effectOptions,
         ...(colors ? { colors } : {}),
         ...(particleTypes ? { particleTypes } : {}),
@@ -108,6 +130,10 @@ export function SeasonalBackground({
     }
 
     effectRef.current = effect;
+
+    // ==========================================
+    // RESIZE HANDLING
+    // ==========================================
 
     const resize = () => {
       const bounds = container.getBoundingClientRect();
@@ -128,17 +154,18 @@ export function SeasonalBackground({
 
     resize();
 
-    const motionQuery = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    );
+    // ==========================================
+    // REDUCED MOTION
+    // ==========================================
+
+    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 
     const syncPlayback = (event) => {
       motionReducedRef.current = Boolean(
         event?.matches ?? motionQuery?.matches,
       );
 
-      const shouldPause =
-        pausedRef.current || motionReducedRef.current;
+      const shouldPause = pausedRef.current || motionReducedRef.current;
 
       if (shouldPause) {
         effect.pause();
@@ -153,9 +180,11 @@ export function SeasonalBackground({
 
     motionQuery?.addEventListener?.("change", syncPlayback);
 
-    const colorQuery = window.matchMedia?.(
-      "(prefers-color-scheme: dark)",
-    );
+    // ==========================================
+    // SYSTEM THEME
+    // ==========================================
+
+    const colorQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
 
     const syncTheme = () => {
       if (
@@ -169,8 +198,13 @@ export function SeasonalBackground({
 
     colorQuery?.addEventListener?.("change", syncTheme);
 
+    // ==========================================
+    // CLEANUP
+    // ==========================================
+
     return () => {
       motionQuery?.removeEventListener?.("change", syncPlayback);
+
       colorQuery?.removeEventListener?.("change", syncTheme);
 
       resizeObserver?.disconnect();
@@ -183,6 +217,161 @@ export function SeasonalBackground({
       effectRef.current = null;
     };
   }, [season, maxParticles]);
+
+  // ==========================================
+  // SAKURA POINTER + BLOSSOM BURST
+  // ==========================================
+
+  useEffect(() => {
+    if (season !== "sakura") return;
+
+    const getPointerPosition = (event) => {
+      const container = containerRef.current;
+
+      if (!container) return null;
+
+      const bounds = container.getBoundingClientRect();
+
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        return null;
+      }
+
+      return {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top,
+      };
+    };
+
+    const handlePointerMove = (event) => {
+      const effect = effectRef.current;
+
+      if (!effect) return;
+
+      const position = getPointerPosition(event);
+
+      if (!position) return;
+
+      effect.setPointer(position.x, position.y);
+    };
+
+    const handlePointerDown = (event) => {
+      // Only respond to the primary mouse button.
+      if (event.button !== 0) return;
+
+      const effect = effectRef.current;
+
+      if (!effect) return;
+
+      const position = getPointerPosition(event);
+
+      if (!position) return;
+
+      effect.triggerBurst(position.x, position.y);
+    };
+
+    const handlePointerOut = (event) => {
+      if (event.relatedTarget === null) {
+        effectRef.current?.clearPointer();
+      }
+    };
+
+    const handleWindowBlur = () => {
+      effectRef.current?.clearPointer();
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointerout", handlePointerOut);
+    window.addEventListener("blur", handleWindowBlur);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerout", handlePointerOut);
+      window.removeEventListener("blur", handleWindowBlur);
+
+      effectRef.current?.clearPointer();
+    };
+  }, [season]);
+
+  // ==========================================
+  // SUMMER POINTER + SUNLIGHT FLOW
+  // ==========================================
+
+  useEffect(() => {
+    if (season !== "summer") return;
+
+    const getPointerPosition = (event) => {
+      const container = containerRef.current;
+
+      if (!container) return null;
+
+      const bounds = container.getBoundingClientRect();
+
+      if (bounds.width <= 0 || bounds.height <= 0) {
+        return null;
+      }
+
+      return {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top,
+      };
+    };
+
+    const handlePointerMove = (event) => {
+      // Sunlight Flow is intended for mouse and pen interaction.
+      if (event.pointerType === "touch") return;
+
+      const effect = effectRef.current;
+
+      if (!effect) return;
+
+      const position = getPointerPosition(event);
+
+      if (!position) return;
+
+      effect.setPointer(position.x, position.y);
+    };
+
+    const handlePointerOut = (event) => {
+      if (event.relatedTarget === null) {
+        effectRef.current?.clearPointer();
+      }
+    };
+
+    const handleWindowBlur = () => {
+      effectRef.current?.clearPointer();
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerout", handlePointerOut);
+    window.addEventListener("blur", handleWindowBlur);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerout", handlePointerOut);
+      window.removeEventListener("blur", handleWindowBlur);
+
+      effectRef.current?.clearPointer();
+    };
+  }, [season]);
+
+  // ==========================================
+  // SAKURA VORTEX SETTINGS
+  // ==========================================
+
+  useEffect(() => {
+    const effect = effectRef.current;
+
+    if (!effect || season !== "sakura") return;
+
+    effect.setVortexRadius(vortexRadius);
+    effect.setVortexStrength(vortexStrength);
+  }, [vortexRadius, vortexStrength, season]);
+
+  // ==========================================
+  // GENERAL SETTINGS
+  // ==========================================
 
   useEffect(() => {
     const effect = effectRef.current;
@@ -202,6 +391,10 @@ export function SeasonalBackground({
     }
   }, [intensity, speed, wind, paused]);
 
+  // ==========================================
+  // WINTER THEME
+  // ==========================================
+
   useEffect(() => {
     const effect = effectRef.current;
 
@@ -211,6 +404,10 @@ export function SeasonalBackground({
 
     effect.setColor(getSnowflakeColor(theme));
   }, [theme, season, colors]);
+
+  // ==========================================
+  // COLOR UPDATES
+  // ==========================================
 
   useEffect(() => {
     const effect = effectRef.current;
@@ -222,6 +419,7 @@ export function SeasonalBackground({
         effect.setColors(colors);
       } else {
         effect.clearColors();
+
         effect.setColor(getSnowflakeColor(themeRef.current));
       }
 
@@ -229,27 +427,37 @@ export function SeasonalBackground({
     }
 
     if (
-      ["autumn", "spring", "summer"].includes(season) &&
+      ["autumn", "spring", "summer", "sakura", "monsoon"].includes(season) &&
       colors
     ) {
       effect.setColors(colors);
     }
   }, [colors, season]);
 
+  // ==========================================
+  // AUTUMN LEAF TYPES
+  // ==========================================
+
   useEffect(() => {
     const effect = effectRef.current;
 
-    if (!effect || season !== "autumn" || !leafTypes) return;
+    if (!effect || season !== "autumn" || !leafTypes) {
+      return;
+    }
 
     effect.setLeafTypes(leafTypes);
   }, [leafTypes, season]);
+
+  // ==========================================
+  // PARTICLE TYPE UPDATES
+  // ==========================================
 
   useEffect(() => {
     const effect = effectRef.current;
 
     if (
       !effect ||
-      !["winter", "spring", "summer"].includes(season) ||
+      !["winter", "spring", "summer", "sakura", "monsoon"].includes(season) ||
       !particleTypes
     ) {
       return;
@@ -257,6 +465,10 @@ export function SeasonalBackground({
 
     effect.setParticleTypes(particleTypes);
   }, [particleTypes, season]);
+
+  // ==========================================
+  // RENDER
+  // ==========================================
 
   return (
     <div
