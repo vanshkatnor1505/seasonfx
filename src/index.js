@@ -30,6 +30,7 @@ export {
   createAutumnLeaf,
   drawAutumnLeaf,
 } from "./seasons/autumn.js";
+
 export { AutumnEffect } from "./seasons/AutumnEffect.js";
 
 // Spring
@@ -39,7 +40,16 @@ export {
   createSpringParticle,
   drawSpringParticle,
 } from "./seasons/spring.js";
+
 export { SpringEffect } from "./seasons/SpringEffect.js";
+
+// Spring Garden
+export { SpringGarden } from "./seasons/SpringGarden.js";
+export {
+  ButterflyEffect,
+  BUTTERFLY_COLORS,
+} from "./seasons/ButterflyEffect.js";
+export { SpringRenderer } from "./seasons/SpringRenderer.js";
 
 // Summer
 export {
@@ -48,7 +58,32 @@ export {
   createSummerParticle,
   drawSummerParticle,
 } from "./seasons/summer.js";
+
 export { SummerEffect } from "./seasons/SummerEffect.js";
+
+// Sakura Fall
+export {
+  SAKURA_COLORS,
+  SAKURA_PARTICLE_TYPES,
+  createSakuraParticle,
+  drawSakuraParticle,
+} from "./seasons/sakura.js";
+
+export { SakuraEffect } from "./seasons/SakuraEffect.js";
+
+// Monsoon
+export {
+  MONSOON_COLORS,
+  MONSOON_PARTICLE_TYPES,
+  createMonsoonParticle,
+  drawMonsoonParticle,
+} from "./seasons/monsoon.js";
+
+export { MonsoonEffect } from "./seasons/MonsoonEffect.js";
+
+// Monsoon Surface Impacts
+export { MonsoonRegistry, monsoonRegistry } from "./seasons/MonsoonRegistry.js";
+export { MonsoonSurfaceRenderer } from "./seasons/MonsoonSurfaceRenderer.js";
 
 // Themes
 export {
@@ -62,3 +97,6 @@ export {
 // React
 export { SeasonalBackground } from "./react/SeasonalBackground.jsx";
 export { SnowSurface } from "./react/SnowSurface.jsx";
+export { SpringSurface } from "./react/SpringSurface.jsx";
+export { MonsoonSurface } from "./react/MonsoonSurface.jsx";
+export { AutumnSurface } from "./react/AutumnSurface.jsx";
